@@ -13,7 +13,7 @@ namespace Authentication_Microservice.Controllers
         {
             _context = context;
         }
-        [HttpPost("GerarToken")]
+        [HttpPost("auth/login")]
         public async Task<ActionResult> auth([FromBody] Params parametros)
         {
             var user = await _context.Cadastro.FirstOrDefaultAsync(u => u.nome == parametros.username);
@@ -24,6 +24,15 @@ namespace Authentication_Microservice.Controllers
             }
             var token = CreateToken.generateToken(user.nome ?? "");
             return Ok(new { token });
+        }
+        [HttpPost("auth/register")]
+        public async Task<ActionResult> register([FromBody] User parametros)
+        {
+            parametros.senhas = BCrypt.Net.BCrypt.HashPassword(parametros.senhas);
+            await _context.Cadastro.AddAsync(parametros);
+            await _context.SaveChangesAsync();
+            var token = CreateToken.generateToken(parametros.nome ?? "");
+            return CreatedAtAction(nameof(register), new { Id = parametros.Id }, token);
         }
     }
     public class Params
